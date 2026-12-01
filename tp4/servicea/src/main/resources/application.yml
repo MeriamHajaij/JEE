@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: servicea         # NOM sous lequel le service est enregistré dans Eureka
+server:
+  port: 8081
+# Par défaut le client contacte http://localhost:8761/eureka/ (rappelé ici pour la clarté)
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/

@@ -1,0 +1,52 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: service-commande
+
+resilience4j:
+  # §6 Retry
+  retry:
+    instances:
+      clientService:
+        max-attempts: 3                 # 1 appel initial + 2 nouvelles tentatives
+        wait-duration: 1s
+        # Quand le circuit est OPEN, inutile de réessayer : fallback immédiat
+        ignore-exceptions:
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
+
+  # §7 Circuit Breaker
+  circuitbreaker:
+    instances:
+      clientService:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 5               # on regarde les 5 derniers appels
+        minimum-number-of-calls: 5           # (défaut = 100 !) avant de calculer le taux d'échec
+        failure-rate-threshold: 50           # >= 50 % d'échecs -> OPEN
+        wait-duration-in-open-state: 10s     # durée en OPEN avant HALF_OPEN
+        permitted-number-of-calls-in-half-open-state: 2
+        automatic-transition-from-open-to-half-open-enabled: true
+        register-health-indicator: true
+
+  # §9 Timeout
+  timelimiter:
+    instances:
+      clientService:
+        timeout-duration: 2s
+        cancel-running-future: true
+
+# Observer l'état : http://localhost:8080/actuator/circuitbreakers
+#                   http://localhost:8080/actuator/circuitbreakerevents
+#                   http://localhost:8080/actuator/health
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,circuitbreakers,circuitbreakerevents,retries,retryevents,timelimiters
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true

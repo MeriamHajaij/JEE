@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: eureka-server
+server:
+  port: 8761                       # port standard d'Eureka
+eureka:
+  client:
+    register-with-eureka: false    # le serveur ne s'enregistre pas auprès de lui-même
+    fetch-registry: false          # ... et ne télécharge pas le registre
+logging:
+  level:
+    com.netflix.eureka: OFF
+    com.netflix.discovery: OFF

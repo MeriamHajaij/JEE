@@ -1,0 +1,60 @@
+# TP3 - Infrastructure Kafka (mode KRaft : plus besoin de Zookeeper)
+#   docker compose up -d                 -> Kafka + Kafka UI seulement
+#   docker compose --profile apps up -d --build  -> + les 3 micro-services dans Docker
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    container_name: kafka
+    ports:
+      - "9092:9092"          # accès depuis la machine hôte (mvn spring-boot:run)
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      # 3 listeners : interne Docker (29092), hôte (9092), contrôleur KRaft (9093)
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    ports:
+      - "8090:8080"          # http://localhost:8090 pour voir topics, messages, groupes
+    environment:
+      KAFKA_CLUSTERS_0_NAME: tp3
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    depends_on:
+      - kafka
+
+  # ---------- micro-services (optionnel : profil "apps") ----------
+  commandes-service:
+    profiles: ["apps"]
+    build: ./commandes-service
+    ports: ["8081:8081"]
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on: [kafka]
+
+  clients-service:
+    profiles: ["apps"]
+    build: ./clients-service
+    ports: ["8082:8082"]
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on: [kafka]
+
+  statistiques-service:
+    profiles: ["apps"]
+    build: ./statistiques-service
+    ports: ["8083:8083"]
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on: [kafka]
